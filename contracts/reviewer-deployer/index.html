@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FDM Pet Pass · GIWA Sepolia Deployer</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+    <style>
+      :root { color-scheme:dark; font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif; background:#07110f; color:#f7fffc; }
+      * { box-sizing:border-box; }
+      body { margin:0; min-height:100vh; background:radial-gradient(circle at 20% 0,#17463b 0,transparent 37%),#07110f; }
+      main { width:min(920px,calc(100% - 32px)); margin:auto; padding:44px 0 68px; }
+      .eyebrow { color:#7ce4c5; font-weight:850; letter-spacing:.14em; font-size:12px; }
+      h1 { margin:10px 0; font-size:clamp(34px,6vw,58px); line-height:1; letter-spacing:-.055em; }
+      p { color:#a9c3bb; line-height:1.65; }
+      .boundary { margin:26px 0; padding:18px; border:1px solid #327162; border-radius:18px; background:#0b201b; color:#a9efda; font-weight:750; }
+      .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+      .card { padding:21px; border:1px solid #24443b; border-radius:20px; background:rgba(9,23,19,.92); box-shadow:0 18px 60px rgba(0,0,0,.25); }
+      .wide { grid-column:1/-1; }
+      h2 { margin:0 0 8px; font-size:18px; }
+      button { width:100%; min-height:50px; border:0; border-radius:14px; background:linear-gradient(135deg,#13a77c,#58d3ae); color:#03261c; font:inherit; font-weight:900; cursor:pointer; }
+      button.secondary { color:#dffbf3; background:#142b25; border:1px solid #38695d; }
+      button:disabled { opacity:.42; cursor:not-allowed; }
+      .value { min-height:25px; color:#ecfff9; font-size:13px; word-break:break-all; }
+      pre { overflow:auto; min-height:190px; max-height:440px; margin:0; padding:18px; border-radius:16px; background:#030806; color:#a9efda; font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; }
+      @media(max-width:680px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">FDM GASOK · TESTNET ONLY</div>
+      <h1>Pet Pass trust-anchor deployer</h1>
+      <p>MetaMask 개인키를 내보내지 않고 새 FDM 전용 테스트 지갑으로 두 운영 컨트랙트만 배포합니다.</p>
+      <div class="boundary">MockStablecoin은 배포하거나 allowlist에 추가하지 않습니다. 실제 자금·개인정보·RFID·진료 원문을 전송하지 않습니다.</div>
+      <div class="grid">
+        <section class="card"><h2>1. 전용 지갑 연결</h2><p class="value" id="wallet">연결 전</p><button id="connect">MetaMask 연결</button></section>
+        <section class="card"><h2>2. GIWA Sepolia</h2><p class="value" id="network">chain 91342 전환 전</p><button id="networkButton" class="secondary" disabled>네트워크 전환/추가</button></section>
+        <section class="card wide"><h2>3. 운영 컨트랙트 배포</h2><p class="value">FdmPetIdRegistry → FdmStableSettlement · review 7 days · fee 0 bps</p><button id="deploy" disabled>두 컨트랙트 배포</button></section>
+        <section class="card wide"><h2>공개 배포 증거</h2><pre id="log">준비됨.</pre></section>
+      </div>
+    </main>
+    <script>
+      const CHAIN_ID = 91342n;
+      const CHAIN_HEX = "0x164ce";
+      const RPC = "https://sepolia-rpc.giwa.io";
+      const EXPLORER = "https://sepolia-explorer.giwa.io";
+      const REVIEW_PERIOD_SECONDS = 604800n;
+      const artifacts = {};
+      const state = { provider:null, signer:null, address:"", registry:null, settlement:null };
+      const $ = (id) => document.getElementById(id);
+      const mask = (value) => value ? `${value.slice(0,8)}…${value.slice(-6)}` : "";
+      function log(message,value="") { $("log").textContent += `\n[${new Date().toLocaleTimeString()}] ${message}${value ? `\n${value}` : ""}`; $("log").scrollTop=$("log").scrollHeight; }
+      function enable(id,value=true) { $(id).disabled=!value; }
+      async function loadArtifacts() {
+        const paths = {
+          registry:"../artifacts/contracts/FdmPetIdRegistry.sol/FdmPetIdRegistry.json",
+          settlement:"../artifacts/contracts/FdmStableSettlement.sol/FdmStableSettlement.json",
+        };
+        for (const [key,path] of Object.entries(paths)) {
+          const response=await fetch(path);
+          if(!response.ok) throw new Error(`artifact load failed: ${path}`);
+          artifacts[key]=await response.json();
+        }
+      }
+      async function assertChain() { const network=await state.provider.getNetwork(); if(network.chainId!==CHAIN_ID) throw new Error("GIWA Sepolia(chain 91342)로 전환해 주세요."); }
+      $("connect").onclick=async()=>{
+        if(!window.ethereum) throw new Error("MetaMask가 필요합니다.");
+        await loadArtifacts();
+        state.provider=new ethers.BrowserProvider(window.ethereum);
+        await state.provider.send("eth_requestAccounts",[]);
+        state.signer=await state.provider.getSigner();
+        state.address=await state.signer.getAddress();
+        $("wallet").textContent=mask(state.address);
+        log("새 FDM 전용 지갑 연결",state.address);
+        enable("networkButton");
+      };
+      $("networkButton").onclick=async()=>{
+        try { await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:CHAIN_HEX}]}); }
+        catch(error) {
+          if(Number(error?.code)!==4902) throw error;
+          await window.ethereum.request({method:"wallet_addEthereumChain",params:[{chainId:CHAIN_HEX,chainName:"GIWA Sepolia",nativeCurrency:{name:"GIWA Sepolia ETH",symbol:"ETH",decimals:18},rpcUrls:[RPC],blockExplorerUrls:[EXPLORER]}]});
+        }
+        state.provider=new ethers.BrowserProvider(window.ethereum);
+        state.signer=await state.provider.getSigner();
+        await assertChain();
+        $("network").textContent="GIWA Sepolia · chain 91342";
+        log("GIWA Sepolia 연결 확인");
+        enable("deploy");
+      };
+      $("deploy").onclick=async()=>{
+        await assertChain();
+        enable("deploy",false);
+        const registryFactory=new ethers.ContractFactory(artifacts.registry.abi,artifacts.registry.bytecode,state.signer);
+        state.registry=await registryFactory.deploy(state.address,state.address);
+        log("FdmPetIdRegistry 배포 전송",`${EXPLORER}/tx/${state.registry.deploymentTransaction().hash}`);
+        await state.registry.waitForDeployment();
+        const registryAddress=await state.registry.getAddress();
+        log("FdmPetIdRegistry 배포 완료",`${EXPLORER}/address/${registryAddress}?tab=contract`);
+
+        const settlementFactory=new ethers.ContractFactory(artifacts.settlement.abi,artifacts.settlement.bytecode,state.signer);
+        state.settlement=await settlementFactory.deploy(state.address,state.address,state.address,REVIEW_PERIOD_SECONDS);
+        log("FdmStableSettlement 배포 전송",`${EXPLORER}/tx/${state.settlement.deploymentTransaction().hash}`);
+        await state.settlement.waitForDeployment();
+        const settlementAddress=await state.settlement.getAddress();
+        const feeBps=await state.settlement.feeBps();
+        log("FdmStableSettlement 배포 완료",`${EXPLORER}/address/${settlementAddress}?tab=contract`);
+        log("배포 완료",JSON.stringify({chainId:Number(CHAIN_ID),deployer:state.address,registry:registryAddress,settlement:settlementAddress,reviewPeriodSeconds:Number(REVIEW_PERIOD_SECONDS),feeBps:Number(feeBps),mockTokenDeployed:false,paymentTokenAllowlisted:false},null,2));
+      };
+      window.addEventListener("unhandledrejection",(event)=>log("오류",event.reason?.shortMessage||event.reason?.message||String(event.reason)));
+      window.addEventListener("error",(event)=>log("오류",event.message));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "network": "GIWA Sepolia",
+  "chainId": 91342,
+  "rpcUrl": "https://sepolia-rpc.giwa.io",
+  "explorerUrl": "https://sepolia-explorer.giwa.io",
+  "deployer": "0xa30D0bdBA96fCFb405Ac9370d8910C96D78a5cf5",
+  "testnetOnly": true,
+  "productionAudited": false,
+  "contracts": {
+    "FdmPetIdRegistry": {
+      "address": "0x8Fa3cbF11b972B759C29D6B4F7e60cCDD7d12b46",
+      "transactionHash": "0x37db40cffce55a754f5265a7b01b6a98d696454ac379a59cea863468de18275a",
+      "blockNumber": 32152357,
+      "status": "success",
+      "sourceVerified": true,
+      "explorerUrl": "https://sepolia-explorer.giwa.io/address/0x8Fa3cbF11b972B759C29D6B4F7e60cCDD7d12b46#code",
+      "constructorArgs": [
+        "0xa30D0bdBA96fCFb405Ac9370d8910C96D78a5cf5",
+        "0xa30D0bdBA96fCFb405Ac9370d8910C96D78a5cf5"
+      ],
+      "deployedAt": "2026-07-31T11:31:13Z"
+    },
+    "FdmStableSettlement": {
+      "address": "0xaC19922b9a433227e6fe7F7bE8F933Ad4e5E45c9",
+      "transactionHash": "0xb4598e971b81664af66d38ce0eb6303d4f39fdbeac99c488a0376bc637f0d837",
+      "blockNumber": 32152380,
+      "status": "success",
+      "sourceVerified": true,
+      "explorerUrl": "https://sepolia-explorer.giwa.io/address/0xaC19922b9a433227e6fe7F7bE8F933Ad4e5E45c9#code",
+      "constructorArgs": [
+        "0xa30D0bdBA96fCFb405Ac9370d8910C96D78a5cf5",
+        "0xa30D0bdBA96fCFb405Ac9370d8910C96D78a5cf5",
+        "0xa30D0bdBA96fCFb405Ac9370d8910C96D78a5cf5",
+        604800
+      ],
+      "deployedAt": "2026-07-31T11:31:36Z"
+    }
+  },
+  "compiler": {
+    "version": "v0.8.28+commit.7893614a",
+    "optimizerEnabled": true,
+    "optimizerRuns": 200
+  }
+}
